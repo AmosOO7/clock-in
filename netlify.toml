@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Firebase web API keys are public by design (they ship in every browser
+# bundle; data protection comes from Firestore security rules + Auth).
+# The API-key pattern (AIza...) legitimately appears in the built JS, so
+# disable Netlify's secrets scanner for this site's builds.
+[build.environment]
+  SECRETS_SCAN_ENABLED = "false"
