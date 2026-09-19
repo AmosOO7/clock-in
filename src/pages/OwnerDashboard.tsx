@@ -14,11 +14,12 @@ import { ownerEntriesForMonth } from '../services/entries';
 
 export default function OwnerDashboard() {
   const { profile, user } = useAuth();
-  const uid = profile?.uid;
+  // Queries are authorized by the auth uid (user.uid) in Firestore rules, so use
+  // that as the source of truth instead of profile data fields.
+  const uid = user?.uid;
 
-  // Diagnostic: the owner queries filter on profile.uid, but the Firestore
-  // rules authorize against user.uid (the auth identity). If these differ,
-  // every query comes back permission-denied.
+  // Queries filter on user.uid (the auth identity the rules authorize against);
+  // profile.uid is logged below for diagnostics only.
   useEffect(() => {
     if (user) {
       console.log(

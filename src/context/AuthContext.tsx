@@ -122,11 +122,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function addWorker(name: string, email: string, password: string) {
     const ownerProfile = profile;
     const creds = credsRef.current;
+    const ownerUid = user?.uid;
     if (!ownerProfile || ownerProfile.role !== 'owner') {
       throw new Error('Only owners can add workers.');
     }
     if (!creds) {
       throw new Error('Session expired - please sign out and sign in again before adding a worker.');
+    }
+    if (!ownerUid) {
+      throw new Error('Could not determine your account - please sign out and sign in again.');
     }
 
     let workerUid: string | null = null;
@@ -135,13 +139,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       workerUid = cred.user.uid;
       // Write the worker profile while we are (briefly) signed in as the worker,
-      // so Firestore rules accept the self-create.
+      // so Firestore rules accept the self-create. ownerId comes from the auth
+      // uid (user.uid), never from profile data that could be stale/undefined.
       await setDoc(doc(db, 'users', workerUid), {
         uid: workerUid,
         email: email.trim().toLowerCase(),
         displayName: name.trim(),
         role: 'worker',
-        ownerId: ownerProfile.uid,
+        ownerId: ownerUid,
         createdAt: serverTimestamp(),
       });
       // Restore the owner session

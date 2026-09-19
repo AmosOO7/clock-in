@@ -20,7 +20,9 @@ import {
 
 export default function WorkerDashboard() {
   const { profile, user, changePassword } = useAuth();
-  const uid = profile?.uid;
+  // Queries are authorized by the auth uid (user.uid) in Firestore rules, so use
+  // that as the source of truth instead of profile data fields.
+  const uid = user?.uid;
   const ownerId = profile?.ownerId;
 
   const [openEntry, setOpenEntry] = useState<TimeEntry | null>(null);
