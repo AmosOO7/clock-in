@@ -78,7 +78,13 @@ export default function OwnerWorkerDetail() {
           </div>
         </div>
 
-        <MonthNavigator value={month} onChange={setMonth} />
+        <MonthNavigator
+          value={month}
+          onChange={(d) => {
+            setMonth(d);
+            setExpandedId(null);
+          }}
+        />
 
         <div className="stats-row">
           <div className="stat-card card">

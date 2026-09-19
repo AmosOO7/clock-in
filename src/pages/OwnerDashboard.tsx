@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
@@ -9,6 +9,7 @@ import { formatHours } from '../utils/time';
 import Topbar from '../components/Topbar';
 import Toast from '../components/Toast';
 import AddWorkerModal from '../components/AddWorkerModal';
+import MonthNavigator from '../components/MonthNavigator';
 import { ownerEntriesForMonth } from '../services/entries';
 
 export default function OwnerDashboard() {
@@ -17,10 +18,10 @@ export default function OwnerDashboard() {
 
   const [workers, setWorkers] = useState<UserProfile[]>([]);
   const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
+  const [month, setMonth] = useState(() => new Date());
   const [showAdd, setShowAdd] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const month = useMemo(() => new Date(), []);
   const { start, end } = monthBounds(month);
 
   useEffect(() => {
@@ -64,12 +65,18 @@ export default function OwnerDashboard() {
         <div className="page-head">
           <div>
             <h1>Your workers</h1>
-            <p className="muted">This month's totals update live. Click a worker to see daily hours and edit history.</p>
+            <p className="muted">Totals update live for the selected month. Click a worker to see daily hours and edit history.</p>
           </div>
           <button type="button" className="btn primary" onClick={() => setShowAdd(true)}>
             + Add worker
           </button>
         </div>
+
+        <MonthNavigator value={month} onChange={setMonth} />
+
+        {monthEntries.length === 0 && workers.length > 0 && (
+          <div className="empty-month-note">No shifts recorded in {monthLabelLong(month)} — totals below are 0.</div>
+        )}
 
         {workers.length === 0 ? (
           <div className="empty-state card">
@@ -126,4 +133,8 @@ export default function OwnerDashboard() {
 
 function monthLabelShort(d: Date): string {
   return d.toLocaleDateString(undefined, { month: 'short' });
+}
+
+function monthLabelLong(d: Date): string {
+  return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
