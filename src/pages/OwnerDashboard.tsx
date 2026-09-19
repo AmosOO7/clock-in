@@ -39,7 +39,14 @@ export default function OwnerDashboard() {
 
   useEffect(() => {
     if (!uid) return;
-    const q = query(collection(db, 'users'), where('ownerId', '==', uid));
+    // Filter to real worker docs in the query itself - Firestore rules reject the
+    // whole query if ANY returned doc is not readable, and the read rule only
+    // grants worker profiles whose ownerId matches, so mirror it exactly.
+    const q = query(
+      collection(db, 'users'),
+      where('ownerId', '==', uid),
+      where('role', '==', 'worker'),
+    );
     const unsub = onSnapshot(
       q,
       (snap) => {
