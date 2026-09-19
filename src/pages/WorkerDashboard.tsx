@@ -19,7 +19,7 @@ import {
 } from '../services/entries';
 
 export default function WorkerDashboard() {
-  const { profile, changePassword } = useAuth();
+  const { profile, user, changePassword } = useAuth();
   const uid = profile?.uid;
   const ownerId = profile?.ownerId;
 
@@ -151,6 +151,11 @@ export default function WorkerDashboard() {
             <p className="muted">Clock in when you start, clock out when you're done.</p>
           </div>
         </div>
+
+        <p className="muted" style={{ fontSize: 12, wordBreak: 'break-all', marginBottom: '1rem' }}>
+          [debug] signed in as: {profile?.email || '(no email)'} - auth uid: {user?.uid} - profile uid:{' '}
+          {profile?.uid || '(none)'} - ownerId: {ownerId || '(none)'}
+        </p>
 
         {/* Clock card */}
         <div className={`clock-card card ${openEntry ? 'is-open' : ''}`}>

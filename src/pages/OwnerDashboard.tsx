@@ -100,18 +100,15 @@ export default function OwnerDashboard() {
           </button>
         </div>
 
+        <p className="muted" style={{ fontSize: 12, wordBreak: 'break-all', marginBottom: '1rem' }}>
+          [debug] signed in as: {profile?.email || '(no email)'} - auth uid: {user?.uid} - profile uid:{' '}
+          {profile?.uid || '(none)'} - role: {profile?.role || '(none)'}
+        </p>
+
         {loadError && (
           <div className="form-error" role="alert" style={{ marginBottom: '1rem' }}>
             Couldn't load data: <strong>{loadError}</strong>. Copy this message - it means a Firestore rule or index is
             blocking the page.
-          </div>
-        )}
-
-        {user && profile && user.uid !== profile.uid && (
-          <div className="form-error" role="alert" style={{ marginBottom: '1rem' }}>
-            <strong>Owner identity mismatch.</strong> Auth uid: <code>{user.uid}</code> - Profile uid:{' '}
-            <code>{profile.uid ?? '(none)'}</code>. Workers were registered under the profile uid, but Firestore rules
-            authorize by auth uid - this needs a data fix.
           </div>
         )}
 
