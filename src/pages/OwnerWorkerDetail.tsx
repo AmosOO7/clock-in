@@ -22,9 +22,15 @@ export default function OwnerWorkerDetail() {
   // Worker profile
   useEffect(() => {
     if (!workerId) return;
-    const unsub = onSnapshot(doc(db, 'users', workerId), (snap) => {
-      if (snap.exists()) setWorker({ uid: snap.id, ...snap.data() } as UserProfile);
-    });
+    const unsub = onSnapshot(
+      doc(db, 'users', workerId),
+      (snap) => {
+        if (snap.exists()) setWorker({ uid: snap.id, ...snap.data() } as UserProfile);
+      },
+      (err) => {
+        console.error('Worker profile query failed:', err);
+      },
+    );
     return unsub;
   }, [workerId]);
 
@@ -34,9 +40,15 @@ export default function OwnerWorkerDetail() {
       setHistory([]);
       return;
     }
-    const unsub = onSnapshot(historyForEntry(expandedId), (snap) => {
-      setHistory(snap.docs.map((d) => editRecordFromDoc(d.id, d.data() as Record<string, unknown>)));
-    });
+    const unsub = onSnapshot(
+      historyForEntry(expandedId),
+      (snap) => {
+        setHistory(snap.docs.map((d) => editRecordFromDoc(d.id, d.data() as Record<string, unknown>)));
+      },
+      (err) => {
+        console.error('Edit history query failed:', err);
+      },
+    );
     return unsub;
   }, [expandedId]);
 
@@ -51,9 +63,15 @@ export default function OwnerWorkerDetail() {
       where('date', '<=', end),
       orderBy('date', 'desc'),
     );
-    const unsub = onSnapshot(q, (snap) => {
-      setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
+      },
+      (err) => {
+        console.error('Month entries query failed:', err);
+      },
+    );
     return unsub;
   }, [workerId, start, end]);
 

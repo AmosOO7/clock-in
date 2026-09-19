@@ -40,9 +40,15 @@ export default function WorkerDashboard() {
   // Watch for an open (in-progress) shift
   useEffect(() => {
     if (!uid) return;
-    const unsub = onSnapshot(openEntryQuery(uid), (snap) => {
-      setOpenEntry(snap.docs.length ? entryFromDoc(snap.docs[0].id, snap.docs[0].data() as Record<string, unknown>) : null);
-    });
+    const unsub = onSnapshot(
+      openEntryQuery(uid),
+      (snap) => {
+        setOpenEntry(snap.docs.length ? entryFromDoc(snap.docs[0].id, snap.docs[0].data() as Record<string, unknown>) : null);
+      },
+      (err) => {
+        console.error('Open entry query failed:', err);
+      },
+    );
     return unsub;
   }, [uid]);
 
@@ -59,9 +65,15 @@ export default function WorkerDashboard() {
   const { start, end } = monthBounds(month);
   useEffect(() => {
     if (!uid) return;
-    const unsub = onSnapshot(entriesForMonth(uid, start, end), (snap) => {
-      setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
-    });
+    const unsub = onSnapshot(
+      entriesForMonth(uid, start, end),
+      (snap) => {
+        setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
+      },
+      (err) => {
+        console.error('Month entries query failed:', err);
+      },
+    );
     return unsub;
   }, [uid, start, end]);
 

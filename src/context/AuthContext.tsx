@@ -61,11 +61,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (u) {
         setProfile(null);
-        const unsubProfile = onSnapshot(doc(db, 'users', u.uid), (snap) => {
-          if (snap.exists()) {
-            setProfile(snap.data() as UserProfile);
-          }
-        });
+        const unsubProfile = onSnapshot(
+          doc(db, 'users', u.uid),
+          (snap) => {
+            if (snap.exists()) {
+              setProfile(snap.data() as UserProfile);
+            } else {
+              console.warn(`No profile doc for user ${u.uid}`);
+            }
+          },
+          (err) => {
+            console.error('Profile query failed:', err);
+          },
+        );
         unsubProfileRef.current = unsubProfile;
       } else {
         setProfile(null);

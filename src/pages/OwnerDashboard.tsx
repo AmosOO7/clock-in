@@ -21,25 +21,42 @@ export default function OwnerDashboard() {
   const [month, setMonth] = useState(() => new Date());
   const [showAdd, setShowAdd] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const { start, end } = monthBounds(month);
 
   useEffect(() => {
     if (!uid) return;
     const q = query(collection(db, 'users'), where('ownerId', '==', uid));
-    const unsub = onSnapshot(q, (snap) => {
-      const all = snap.docs.map((d) => ({ uid: d.id, ...d.data() }) as UserProfile);
-      setWorkers(all.filter((w) => w.role === 'worker'));
-    });
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setLoadError(null);
+        const all = snap.docs.map((d) => ({ uid: d.id, ...d.data() }) as UserProfile);
+        setWorkers(all.filter((w) => w.role === 'worker'));
+      },
+      (err) => {
+        console.error('Workers query failed:', err);
+        setLoadError(err instanceof Error ? err.message : String(err));
+      },
+    );
     return unsub;
   }, [uid]);
 
   // All of the owner's shifts for the current month (one query, grouped below)
   useEffect(() => {
     if (!uid) return;
-    const unsub = onSnapshot(ownerEntriesForMonth(uid, start, end), (snap) => {
-      setMonthEntries(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as TimeEntry));
-    });
+    const unsub = onSnapshot(
+      ownerEntriesForMonth(uid, start, end),
+      (snap) => {
+        setLoadError(null);
+        setMonthEntries(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as TimeEntry));
+      },
+      (err) => {
+        console.error('Monthly entries query failed:', err);
+        setLoadError(err instanceof Error ? err.message : String(err));
+      },
+    );
     return unsub;
   }, [uid, start, end]);
 
@@ -71,6 +88,13 @@ export default function OwnerDashboard() {
             + Add worker
           </button>
         </div>
+
+        {loadError && (
+          <div className="form-error" role="alert" style={{ marginBottom: '1rem' }}>
+            Couldn't load data: <strong>{loadError}</strong>. Copy this message - it means a Firestore rule or index is
+            blocking the page.
+          </div>
+        )}
 
         <MonthNavigator value={month} onChange={setMonth} />
 
