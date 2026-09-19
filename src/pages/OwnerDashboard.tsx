@@ -20,6 +20,7 @@ export default function OwnerDashboard() {
 
   const [workers, setWorkers] = useState<UserProfile[]>([]);
   const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
+  const [monthLoaded, setMonthLoaded] = useState(false);
   const [month, setMonth] = useState(() => new Date());
   const [showAdd, setShowAdd] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -59,15 +60,25 @@ export default function OwnerDashboard() {
       ownerEntriesForMonth(uid, start, end),
       (snap) => {
         setLoadError(null);
+        setMonthLoaded(true);
         setMonthEntries(snap.docs.map((d) => ({ id: d.id, ...d.data() }) as TimeEntry));
       },
       (err) => {
         console.error('Monthly entries query failed:', err);
+        setMonthLoaded(true);
         setLoadError(`Monthly totals query: ${err instanceof Error ? err.message : String(err)}`);
       },
     );
     return unsub;
   }, [uid, start, end]);
+
+  // Switching months clears the previous month's data immediately so stale
+  // hours never appear under the wrong month.
+  function changeMonth(d: Date) {
+    setMonth(d);
+    setMonthEntries([]);
+    setMonthLoaded(false);
+  }
 
   function showToast(msg: string) {
     setToast(msg);
@@ -105,9 +116,13 @@ export default function OwnerDashboard() {
           </div>
         )}
 
-        <MonthNavigator value={month} onChange={setMonth} />
+        <MonthNavigator value={month} onChange={changeMonth} />
 
-        {monthEntries.length === 0 && workers.length > 0 && (
+        {!monthLoaded && (
+          <div className="empty-month-note">Loading shifts for {monthLabelLong(month)}…</div>
+        )}
+
+        {monthLoaded && monthEntries.length === 0 && workers.length > 0 && (
           <div className="empty-month-note">No shifts recorded in {monthLabelLong(month)} - totals below are 0.</div>
         )}
 

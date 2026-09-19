@@ -27,6 +27,7 @@ export default function WorkerDashboard() {
 
   const [openEntry, setOpenEntry] = useState<TimeEntry | null>(null);
   const [entries, setEntries] = useState<TimeEntry[]>([]);
+  const [monthLoaded, setMonthLoaded] = useState(false);
   const [month, setMonth] = useState(() => new Date());
   const [now, setNow] = useState(() => Date.now());
   const [editing, setEditing] = useState<TimeEntry | null>(null);
@@ -70,14 +71,24 @@ export default function WorkerDashboard() {
     const unsub = onSnapshot(
       entriesForMonth(uid, start, end),
       (snap) => {
+        setMonthLoaded(true);
         setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
       },
       (err) => {
         console.error('Month entries query failed:', err);
+        setMonthLoaded(true);
       },
     );
     return unsub;
   }, [uid, start, end]);
+
+  // Switching months clears the previous month's data immediately so stale
+  // shifts never appear under the wrong month.
+  function changeMonth(d: Date) {
+    setMonth(d);
+    setEntries([]);
+    setMonthLoaded(false);
+  }
 
   function showToast(msg: string) {
     setToast(msg);
@@ -188,11 +199,15 @@ export default function WorkerDashboard() {
         <div className="section">
           <div className="section-head">
             <h2>Your shifts</h2>
-            <MonthNavigator value={month} onChange={setMonth} />
+            <MonthNavigator value={month} onChange={changeMonth} />
           </div>
           <p className="muted">Tap ✎ to fix a shift - the previous values are saved for your owner.</p>
 
-          {closedEntries.length === 0 ? (
+          {!monthLoaded ? (
+            <div className="empty-state card">
+              <p className="muted">Loading shifts for {monthLabelLong(month)}…</p>
+            </div>
+          ) : closedEntries.length === 0 ? (
             <div className="empty-state card">
               <p className="muted">No completed shifts in {monthLabelLong(month)}.</p>
             </div>

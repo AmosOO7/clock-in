@@ -15,6 +15,7 @@ export default function OwnerWorkerDetail() {
 
   const [worker, setWorker] = useState<UserProfile | null>(null);
   const [entries, setEntries] = useState<TimeEntry[]>([]);
+  const [monthLoaded, setMonthLoaded] = useState(false);
   const [month, setMonth] = useState(() => new Date());
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [history, setHistory] = useState<EditRecord[]>([]);
@@ -66,14 +67,25 @@ export default function OwnerWorkerDetail() {
     const unsub = onSnapshot(
       q,
       (snap) => {
+        setMonthLoaded(true);
         setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
       },
       (err) => {
         console.error('Month entries query failed:', err);
+        setMonthLoaded(true);
       },
     );
     return unsub;
   }, [workerId, start, end]);
+
+  // Switching months clears the previous month's data immediately so stale
+  // shifts never appear under the wrong month.
+  function changeMonth(d: Date) {
+    setMonth(d);
+    setEntries([]);
+    setMonthLoaded(false);
+    setExpandedId(null);
+  }
 
   const totalHours = entries
     .filter((e) => e.status === 'closed')
@@ -96,13 +108,7 @@ export default function OwnerWorkerDetail() {
           </div>
         </div>
 
-        <MonthNavigator
-          value={month}
-          onChange={(d) => {
-            setMonth(d);
-            setExpandedId(null);
-          }}
-        />
+        <MonthNavigator value={month} onChange={changeMonth} />
 
         <div className="stats-row">
           <div className="stat-card card">
@@ -119,7 +125,12 @@ export default function OwnerWorkerDetail() {
           </div>
         </div>
 
-        {entries.length === 0 ? (
+        {!monthLoaded ? (
+          <div className="empty-state card">
+            <p className="empty-icon" aria-hidden="true">📅</p>
+            <p className="muted">Loading shifts for {monthLabelLong(month)}…</p>
+          </div>
+        ) : entries.length === 0 ? (
           <div className="empty-state card">
             <p className="empty-icon" aria-hidden="true">📅</p>
             <p className="muted">No shifts recorded in {monthLabelLong(month)}.</p>
