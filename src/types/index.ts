@@ -5,7 +5,7 @@ export interface UserProfile {
   email: string;
   displayName: string;
   role: Role;
-  /** Set on worker profiles — the owner who registered them */
+  /** Set on worker profiles - the owner who registered them */
   ownerId?: string;
   createdAt?: unknown;
 }

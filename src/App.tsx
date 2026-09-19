@@ -14,7 +14,7 @@ function HomeRedirect() {
   if (!user) return <Navigate to="/auth" replace />;
   if (profile?.role === 'owner') return <Navigate to="/owner" replace />;
   if (profile?.role === 'worker') return <Navigate to="/worker" replace />;
-  // Signed in but profile still loading — hold on the spinner
+  // Signed in but profile still loading - hold on the spinner
   return <LoadingScreen label="Loading profile…" />;
 }
 

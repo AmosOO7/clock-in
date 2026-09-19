@@ -57,7 +57,7 @@ export default function AddWorkerModal({ onClose, onAdded }: Props) {
         <form onSubmit={handleSubmit}>
           <p className="hint">
             The worker gets a sign-in account with the email you enter and the temporary password
-            you choose. Share the password with them — they can change it from their dashboard.
+            you choose. Share the password with them - they can change it from their dashboard.
           </p>
 
           <label className="field">

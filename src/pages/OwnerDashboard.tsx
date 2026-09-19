@@ -75,14 +75,14 @@ export default function OwnerDashboard() {
         <MonthNavigator value={month} onChange={setMonth} />
 
         {monthEntries.length === 0 && workers.length > 0 && (
-          <div className="empty-month-note">No shifts recorded in {monthLabelLong(month)} — totals below are 0.</div>
+          <div className="empty-month-note">No shifts recorded in {monthLabelLong(month)} - totals below are 0.</div>
         )}
 
         {workers.length === 0 ? (
           <div className="empty-state card">
             <p className="empty-icon" aria-hidden="true">👷</p>
             <h2>No workers yet</h2>
-            <p className="muted">Add your first worker by email — they’ll get a sign-in account instantly.</p>
+            <p className="muted">Add your first worker by email - they’ll get a sign-in account instantly.</p>
             <button type="button" className="btn primary" onClick={() => setShowAdd(true)}>
               + Add worker
             </button>
@@ -122,7 +122,7 @@ export default function OwnerDashboard() {
           onClose={() => setShowAdd(false)}
           onAdded={() => {
             setShowAdd(false);
-            showToast('Worker account created — they can sign in now.');
+            showToast('Worker account created - they can sign in now.');
           }}
         />
       )}

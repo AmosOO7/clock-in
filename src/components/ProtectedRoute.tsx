@@ -19,7 +19,7 @@ export default function ProtectedRoute({ role, children }: Props) {
     return <Navigate to="/auth" replace />;
   }
   if (!profile) {
-    // Signed in but the profile is still resolving — hold on the spinner
+    // Signed in but the profile is still resolving - hold on the spinner
     return <LoadingScreen label="Loading profile…" />;
   }
   if (profile.role !== role) {

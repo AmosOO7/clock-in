@@ -161,7 +161,7 @@ export default function OwnerWorkerDetail() {
                                   {h.previous.date} · {formatTime(h.previous.clockIn)} →{' '}
                                   {h.previous.clockOut
                                     ? formatOutLabel(h.previous.clockIn, h.previous.clockOut)
-                                    : '—'} ·{' '}
+                                    : '-'} ·{' '}
                                   {formatHours(h.previous.hours)}
                                 </code>
                               </div>

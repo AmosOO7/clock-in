@@ -118,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('Only owners can add workers.');
     }
     if (!creds) {
-      throw new Error('Session expired — please sign out and sign in again before adding a worker.');
+      throw new Error('Session expired - please sign out and sign in again before adding a worker.');
     }
 
     let workerUid: string | null = null;
@@ -144,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await signInWithEmailAndPassword(auth, creds.email, creds.password);
         } catch {
-          /* ignore — the original error is more useful */
+          /* ignore - the original error is more useful */
         }
       }
       throw toFriendlyError(err);

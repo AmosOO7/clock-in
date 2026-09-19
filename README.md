@@ -1,6 +1,6 @@
 # ⏱ Clocking In
 
-A time-tracking app for a business owner and their workers, built with **React + TypeScript + Vite** and **Firebase (Spark free plan)** — Auth + Firestore only, no Cloud Functions (which require the paid Blaze plan).
+A time-tracking app for a business owner and their workers, built with **React + TypeScript + Vite** and **Firebase (Spark free plan)** - Auth + Firestore only, no Cloud Functions (which require the paid Blaze plan).
 
 ## Features
 
@@ -9,7 +9,7 @@ A time-tracking app for a business owner and their workers, built with **React +
 | **Owner** | Create an account, sign in, add workers by email (the worker gets a sign-in account instantly), see each worker's shifts, see which days were **edited**, click an edited day to see **what was there before**, and see the **monthly total hours** per worker. |
 | **Worker** | Sign in with the email + temporary password the owner set, **clock in / clock out** (with a live timer), browse past shifts by month, **edit** a past shift, and change their own password. |
 
-Every edit writes an immutable snapshot to a `history` subcollection — the owner sees the "✎ edited" badge and can expand the day to view the previous clock-in/clock-out times and hours.
+Every edit writes an immutable snapshot to a `history` subcollection - the owner sees the "✎ edited" badge and can expand the day to view the previous clock-in/clock-out times and hours.
 
 ## Project structure
 
@@ -67,7 +67,7 @@ firebase deploy --only hosting
 Cloud Functions (the usual way to create users server-side) require the paid Blaze plan, so the app uses a client-side pattern instead:
 
 1. The owner enters the worker's **email + temporary password**.
-2. `createUserWithEmailAndPassword` creates the account — there's a brief, invisible session switch (the UI shows a "Creating worker account…" spinner and automatically signs the owner back in).
+2. `createUserWithEmailAndPassword` creates the account - there's a brief, invisible session switch (the UI shows a "Creating worker account…" spinner and automatically signs the owner back in).
 3. The worker logs in with that email + password and can change it from their dashboard.
 
 ## Data model
@@ -88,5 +88,5 @@ Security rules ensure:
 
 - Hours are computed from clock-in → clock-out and rounded to 2 decimals.
 - "This month" totals on the owner dashboard update live while workers work.
-- The `.env` file is your secret config — never commit it or share it.
+- The `.env` file is your secret config - never commit it or share it.
 - Node 18+ is required (the project is pinned to Vite 6 for that reason).

@@ -75,7 +75,7 @@ export default function WorkerDashboard() {
     setBusy(true);
     try {
       await createOpenEntry(uid, ownerId);
-      showToast('Clocked in — have a great shift!');
+      showToast('Clocked in - have a great shift!');
     } catch (err) {
       showToast(toFriendlyError(err).message);
     } finally {
@@ -101,7 +101,7 @@ export default function WorkerDashboard() {
     try {
       await editEntry(editing, clockInMs, clockOutMs, dateKey);
       setEditing(null);
-      showToast('Shift updated — the change is visible to your owner.');
+      showToast('Shift updated - the change is visible to your owner.');
     } catch (err) {
       showToast(toFriendlyError(err).message);
     }
@@ -176,7 +176,7 @@ export default function WorkerDashboard() {
             <h2>Your shifts</h2>
             <MonthNavigator value={month} onChange={setMonth} />
           </div>
-          <p className="muted">Tap ✎ to fix a shift — the previous values are saved for your owner.</p>
+          <p className="muted">Tap ✎ to fix a shift - the previous values are saved for your owner.</p>
 
           {closedEntries.length === 0 ? (
             <div className="empty-state card">
@@ -198,7 +198,7 @@ export default function WorkerDashboard() {
                     <div className="entry-times">
                       <span>{formatTime(entry.clockIn)}</span>
                       <span className="sep">→</span>
-                      <span>{entry.clockOut ? formatOutLabel(entry.clockIn, entry.clockOut) : '—'}</span>
+                      <span>{entry.clockOut ? formatOutLabel(entry.clockIn, entry.clockOut) : '-'}</span>
                     </div>
                     <span className="entry-hours">{formatHours(entry.hours)}</span>
                     <button type="button" className="btn subtle small" onClick={() => setEditing(entry)}>
