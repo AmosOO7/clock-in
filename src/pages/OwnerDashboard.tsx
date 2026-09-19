@@ -107,6 +107,14 @@ export default function OwnerDashboard() {
           </div>
         )}
 
+        {user && profile && user.uid !== profile.uid && (
+          <div className="form-error" role="alert" style={{ marginBottom: '1rem' }}>
+            <strong>Owner identity mismatch.</strong> Auth uid: <code>{user.uid}</code> - Profile uid:{' '}
+            <code>{profile.uid ?? '(none)'}</code>. Workers were registered under the profile uid, but Firestore rules
+            authorize by auth uid - this needs a data fix.
+          </div>
+        )}
+
         <MonthNavigator value={month} onChange={setMonth} />
 
         {monthEntries.length === 0 && workers.length > 0 && (
