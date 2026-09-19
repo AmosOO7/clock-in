@@ -13,8 +13,19 @@ import MonthNavigator from '../components/MonthNavigator';
 import { ownerEntriesForMonth } from '../services/entries';
 
 export default function OwnerDashboard() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const uid = profile?.uid;
+
+  // Diagnostic: the owner queries filter on profile.uid, but the Firestore
+  // rules authorize against user.uid (the auth identity). If these differ,
+  // every query comes back permission-denied.
+  useEffect(() => {
+    if (user) {
+      console.log(
+        `[clocking-in] user.uid=${user.uid} | profile.uid=${profile?.uid} | profile.role=${profile?.role}`,
+      );
+    }
+  }, [user, profile]);
 
   const [workers, setWorkers] = useState<UserProfile[]>([]);
   const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
@@ -37,7 +48,7 @@ export default function OwnerDashboard() {
       },
       (err) => {
         console.error('Workers query failed:', err);
-        setLoadError(err instanceof Error ? err.message : String(err));
+        setLoadError(`Workers list query: ${err instanceof Error ? err.message : String(err)}`);
       },
     );
     return unsub;
@@ -54,7 +65,7 @@ export default function OwnerDashboard() {
       },
       (err) => {
         console.error('Monthly entries query failed:', err);
-        setLoadError(err instanceof Error ? err.message : String(err));
+        setLoadError(`Monthly totals query: ${err instanceof Error ? err.message : String(err)}`);
       },
     );
     return unsub;
