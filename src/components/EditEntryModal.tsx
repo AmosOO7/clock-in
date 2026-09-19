@@ -12,18 +12,22 @@ interface Props {
 export default function EditEntryModal({ entry, onClose, onSaved }: Props) {
   const [date, setDate] = useState(() => toDateKey(new Date(entry.clockIn)));
   const [timeIn, setTimeIn] = useState(() => toInputTimeValue(entry.clockIn));
+  const [outDate, setOutDate] = useState(() =>
+    entry.clockOut ? toDateKey(new Date(entry.clockOut)) : toDateKey(new Date(entry.clockIn)),
+  );
   const [timeOut, setTimeOut] = useState(() => (entry.clockOut ? toInputTimeValue(entry.clockOut) : ''));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   function buildTimes(): { inMs: number; outMs: number } | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    if (!m) return null;
+    const mo = /^(\d{4})-(\d{2})-(\d{2})$/.exec(outDate);
+    if (!m || !mo) return null;
     const [hi, mi] = timeIn.split(':').map(Number);
-    const [ho, mo] = timeOut ? timeOut.split(':').map(Number) : [NaN, NaN];
-    if ([hi, mi, ho, mo].some((n) => !Number.isFinite(n))) return null;
+    const [ho, hoM] = timeOut ? timeOut.split(':').map(Number) : [NaN, NaN];
+    if ([hi, mi, ho, hoM].some((n) => !Number.isFinite(n))) return null;
     const inMs = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hi, mi).getTime();
-    const outMs = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), ho, mo).getTime();
+    const outMs = new Date(Number(mo[1]), Number(mo[2]) - 1, Number(mo[3]), ho, hoM).getTime();
     if (outMs <= inMs) return null;
     return { inMs, outMs };
   }
@@ -66,8 +70,15 @@ export default function EditEntryModal({ entry, onClose, onSaved }: Props) {
               <span>Clock in</span>
               <input type="time" value={timeIn} onChange={(e) => setTimeIn(e.target.value)} />
             </label>
+          </div>
+
+          <div className="field-row">
             <label className="field">
-              <span>Clock out</span>
+              <span>Clock-out day</span>
+              <input type="date" value={outDate} onChange={(e) => setOutDate(e.target.value)} />
+            </label>
+            <label className="field">
+              <span>Clock out time</span>
               <input type="time" value={timeOut} onChange={(e) => setTimeOut(e.target.value)} />
             </label>
           </div>

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import type { TimeEntry } from '../types';
-import { formatDateKey, formatTime, monthBounds } from '../utils/dates';
+import { formatDateKey, formatOutLabel, formatTime, monthBounds, sameLocalDay, toDateKey } from '../utils/dates';
 import { elapsedLabel, formatHours } from '../utils/time';
 import { toFriendlyError } from '../utils/errors';
 import Topbar from '../components/Topbar';
@@ -150,7 +150,11 @@ export default function WorkerDashboard() {
           {openEntry ? (
             <>
               <div className="clock-time">{elapsedLabel(openEntry.clockIn, now)}</div>
-              <p className="muted">Since {formatTime(openEntry.clockIn)} today</p>
+              <p className="muted">
+                {sameLocalDay(openEntry.clockIn, now)
+                  ? `Since ${formatTime(openEntry.clockIn)} today`
+                  : `Since ${formatDateKey(toDateKey(new Date(openEntry.clockIn)))} at ${formatTime(openEntry.clockIn)}`}
+              </p>
               <button type="button" className="btn danger big" onClick={handleClockOut} disabled={busy}>
                 Clock out
               </button>
@@ -194,7 +198,7 @@ export default function WorkerDashboard() {
                     <div className="entry-times">
                       <span>{formatTime(entry.clockIn)}</span>
                       <span className="sep">→</span>
-                      <span>{entry.clockOut ? formatTime(entry.clockOut) : '—'}</span>
+                      <span>{entry.clockOut ? formatOutLabel(entry.clockIn, entry.clockOut) : '—'}</span>
                     </div>
                     <span className="entry-hours">{formatHours(entry.hours)}</span>
                     <button type="button" className="btn subtle small" onClick={() => setEditing(entry)}>

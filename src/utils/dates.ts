@@ -23,6 +23,17 @@ export function formatTime(ms: number): string {
   return new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
+/** True when two timestamps fall on the same local calendar day */
+export function sameLocalDay(aMs: number, bMs: number): boolean {
+  return toDateKey(new Date(aMs)) === toDateKey(new Date(bMs));
+}
+
+/** Clock-out label; marks shifts that end after midnight as (+1 day) */
+export function formatOutLabel(clockInMs: number, clockOutMs: number): string {
+  const sameDay = sameLocalDay(clockInMs, clockOutMs);
+  return sameDay ? formatTime(clockOutMs) : `${formatTime(clockOutMs)} (+1 day)`;
+}
+
 export function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }

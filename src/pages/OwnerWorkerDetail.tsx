@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import type { EditRecord, TimeEntry, UserProfile } from '../types';
-import { formatDateKey, formatTime, monthBounds, tsToMs } from '../utils/dates';
+import { formatDateKey, formatOutLabel, formatTime, monthBounds, tsToMs } from '../utils/dates';
 import { formatHours } from '../utils/time';
 import Topbar from '../components/Topbar';
 import MonthNavigator from '../components/MonthNavigator';
@@ -123,7 +123,7 @@ export default function OwnerWorkerDetail() {
                       <>
                         <span>{formatTime(entry.clockIn)}</span>
                         <span className="sep">→</span>
-                        <span>{formatTime(entry.clockOut)}</span>
+                        <span>{formatOutLabel(entry.clockIn, entry.clockOut)}</span>
                       </>
                     ) : (
                       <span>Clocked in at {formatTime(entry.clockIn)}</span>
@@ -153,7 +153,9 @@ export default function OwnerWorkerDetail() {
                                 <span>Before:</span>
                                 <code>
                                   {h.previous.date} · {formatTime(h.previous.clockIn)} →{' '}
-                                  {h.previous.clockOut ? formatTime(h.previous.clockOut) : '—'} ·{' '}
+                                  {h.previous.clockOut
+                                    ? formatOutLabel(h.previous.clockIn, h.previous.clockOut)
+                                    : '—'} ·{' '}
                                   {formatHours(h.previous.hours)}
                                 </code>
                               </div>
