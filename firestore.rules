@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A user is signed in
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // True when the requesting user's profile has role 'owner'
+    function isOwner(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role == 'owner';
+    }
+
+    // ---------- User profiles ----------
+    match /users/{uid} {
+      // Read own profile, or (as an owner) the profile of one of your workers
+      allow read: if signedIn() && (
+        request.auth.uid == uid ||
+        (resource.data.role == 'worker' &&
+         resource.data.ownerId == request.auth.uid &&
+         isOwner(request.auth.uid))
+      );
+
+      // Create: an owner registering themselves, or a worker profile created
+      // right after its auth account is created (the creator is briefly signed
+      // in as that worker, so uid must match request.auth.uid).
+      allow create: if signedIn() && request.auth.uid == uid && (
+        (request.resource.data.role == 'owner') ||
+        (request.resource.data.role == 'worker' &&
+         request.resource.data.ownerId is string)
+      );
+
+      allow update: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // ---------- Time entries ----------
+    match /timeEntries/{entryId} {
+
+      function visibleToMe() {
+        let d = resource.data;
+        return d.uid == request.auth.uid ||
+          (d.ownerId == request.auth.uid && isOwner(request.auth.uid));
+      }
+
+      allow read: if signedIn() && visibleToMe();
+
+      // A worker creates entries for themselves
+      allow create: if signedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.ownerId is string &&
+        request.resource.data.status in ['open', 'closed'];
+
+      // Only the worker can change their own entries (clock out, edits)
+      allow update: if signedIn() &&
+        resource.data.uid == request.auth.uid &&
+        request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+
+      // ---------- Edit history (immutable audit trail) ----------
+      match /history/{editId} {
+        allow read: if signedIn() && visibleToMe();
+        // A worker records edit history on their own entry
+        allow create: if signedIn() &&
+          get(/databases/$(database)/documents/timeEntries/$(entryId)).data.uid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

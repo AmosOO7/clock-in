@@ -1,0 +1,178 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import type { EditRecord, TimeEntry, UserProfile } from '../types';
+import { formatDateKey, formatTime, monthBounds, tsToMs } from '../utils/dates';
+import { formatHours } from '../utils/time';
+import Topbar from '../components/Topbar';
+import MonthNavigator from '../components/MonthNavigator';
+import LoadingScreen from '../components/LoadingScreen';
+import { editRecordFromDoc, entryFromDoc, historyForEntry } from '../services/entries';
+
+export default function OwnerWorkerDetail() {
+  const { workerId } = useParams<{ workerId: string }>();
+
+  const [worker, setWorker] = useState<UserProfile | null>(null);
+  const [entries, setEntries] = useState<TimeEntry[]>([]);
+  const [month, setMonth] = useState(() => new Date());
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [history, setHistory] = useState<EditRecord[]>([]);
+
+  // Worker profile
+  useEffect(() => {
+    if (!workerId) return;
+    const unsub = onSnapshot(doc(db, 'users', workerId), (snap) => {
+      if (snap.exists()) setWorker({ uid: snap.id, ...snap.data() } as UserProfile);
+    });
+    return unsub;
+  }, [workerId]);
+
+  // Edit history for the currently expanded entry
+  useEffect(() => {
+    if (!expandedId) {
+      setHistory([]);
+      return;
+    }
+    const unsub = onSnapshot(historyForEntry(expandedId), (snap) => {
+      setHistory(snap.docs.map((d) => editRecordFromDoc(d.id, d.data() as Record<string, unknown>)));
+    });
+    return unsub;
+  }, [expandedId]);
+
+  // Live entry list for this worker + month (reads are gated by rules to the owning owner)
+  const { start, end } = monthBounds(month);
+  useEffect(() => {
+    if (!workerId) return;
+    const q = query(
+      collection(db, 'timeEntries'),
+      where('uid', '==', workerId),
+      where('date', '>=', start),
+      where('date', '<=', end),
+      orderBy('date', 'desc'),
+    );
+    const unsub = onSnapshot(q, (snap) => {
+      setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
+    });
+    return unsub;
+  }, [workerId, start, end]);
+
+  const totalHours = entries
+    .filter((e) => e.status === 'closed')
+    .reduce((sum, e) => sum + e.hours, 0);
+  const daysWorked = new Set(entries.map((e) => e.date)).size;
+  const editedCount = entries.filter((e) => e.editCount > 0).length;
+
+  if (!workerId) return <LoadingScreen />;
+
+  return (
+    <div className="app">
+      <Topbar title={worker ? worker.displayName : 'Worker'} />
+      <main className="page">
+        <Link to="/owner" className="back-link">← Back to workers</Link>
+
+        <div className="page-head">
+          <div>
+            <h1>{worker?.displayName ?? 'Worker'}</h1>
+            <p className="muted">{worker?.email}</p>
+          </div>
+        </div>
+
+        <MonthNavigator value={month} onChange={setMonth} />
+
+        <div className="stats-row">
+          <div className="stat-card card">
+            <span className="stat-label">Total hours</span>
+            <span className="stat-big">{formatHours(totalHours)}</span>
+          </div>
+          <div className="stat-card card">
+            <span className="stat-label">Days worked</span>
+            <span className="stat-big">{daysWorked}</span>
+          </div>
+          <div className="stat-card card">
+            <span className="stat-label">Edited days</span>
+            <span className="stat-big">{editedCount}</span>
+          </div>
+        </div>
+
+        {entries.length === 0 ? (
+          <div className="empty-state card">
+            <p className="empty-icon" aria-hidden="true">📅</p>
+            <p className="muted">No shifts recorded in {monthLabelLong(month)}.</p>
+          </div>
+        ) : (
+          <ul className="entry-list">
+            {entries.map((entry) => (
+              <li key={entry.id} className="card entry-row">
+                <button
+                  type="button"
+                  className="entry-main"
+                  onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
+                >
+                  <div className="entry-date">
+                    <span className="entry-day">{formatDateKey(entry.date)}</span>
+                    {entry.status === 'open' && <span className="badge live">In progress</span>}
+                    {entry.edited && (
+                      <span className="badge warn" title={`Edited ${entry.editCount} time(s)`}>
+                        ✎ edited{entry.editCount > 1 ? ` ×${entry.editCount}` : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="entry-times">
+                    {entry.clockOut ? (
+                      <>
+                        <span>{formatTime(entry.clockIn)}</span>
+                        <span className="sep">→</span>
+                        <span>{formatTime(entry.clockOut)}</span>
+                      </>
+                    ) : (
+                      <span>Clocked in at {formatTime(entry.clockIn)}</span>
+                    )}
+                  </div>
+                  <span className="entry-hours">{formatHours(entry.hours)}</span>
+                  <span className={`chevron ${expandedId === entry.id ? 'open' : ''}`} aria-hidden="true">▾</span>
+                </button>
+
+                {expandedId === entry.id && (
+                  <div className="entry-detail">
+                    <h3>Edit history</h3>
+                    {history.length === 0 ? (
+                      <p className="muted">This shift has never been edited.</p>
+                    ) : (
+                      <ul className="history-list">
+                        {history.map((h) => {
+                          const editedMs = tsToMs(h.editedAt);
+                          return (
+                            <li key={h.id} className="history-item">
+                              <div className="history-head">
+                                <strong>
+                                  Edited {editedMs ? new Date(editedMs).toLocaleString() : ''}
+                                </strong>
+                              </div>
+                              <div className="history-body">
+                                <span>Before:</span>
+                                <code>
+                                  {h.previous.date} · {formatTime(h.previous.clockIn)} →{' '}
+                                  {h.previous.clockOut ? formatTime(h.previous.clockOut) : '—'} ·{' '}
+                                  {formatHours(h.previous.hours)}
+                                </code>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function monthLabelLong(d: Date): string {
+  return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+}
