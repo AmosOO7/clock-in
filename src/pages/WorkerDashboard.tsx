@@ -154,11 +154,6 @@ export default function WorkerDashboard() {
           </div>
         </div>
 
-        <p className="muted" style={{ fontSize: 12, wordBreak: 'break-all', marginBottom: '1rem' }}>
-          [debug] signed in as: {profile?.email || '(no email)'} - auth uid: {user?.uid} - profile uid:{' '}
-          {profile?.uid || '(none)'} - ownerId: {ownerId || '(none)'}
-        </p>
-
         {/* Clock card */}
         <div className={`clock-card card ${openEntry ? 'is-open' : ''}`}>
           <div className="clock-status">

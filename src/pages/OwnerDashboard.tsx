@@ -13,20 +13,10 @@ import MonthNavigator from '../components/MonthNavigator';
 import { ownerEntriesForMonth } from '../services/entries';
 
 export default function OwnerDashboard() {
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   // Queries are authorized by the auth uid (user.uid) in Firestore rules, so use
   // that as the source of truth instead of profile data fields.
   const uid = user?.uid;
-
-  // Queries filter on user.uid (the auth identity the rules authorize against);
-  // profile.uid is logged below for diagnostics only.
-  useEffect(() => {
-    if (user) {
-      console.log(
-        `[clocking-in] user.uid=${user.uid} | profile.uid=${profile?.uid} | profile.role=${profile?.role}`,
-      );
-    }
-  }, [user, profile]);
 
   const [workers, setWorkers] = useState<UserProfile[]>([]);
   const [monthEntries, setMonthEntries] = useState<TimeEntry[]>([]);
@@ -107,11 +97,6 @@ export default function OwnerDashboard() {
             + Add worker
           </button>
         </div>
-
-        <p className="muted" style={{ fontSize: 12, wordBreak: 'break-all', marginBottom: '1rem' }}>
-          [debug] signed in as: {profile?.email || '(no email)'} - auth uid: {user?.uid} - profile uid:{' '}
-          {profile?.uid || '(none)'} - role: {profile?.role || '(none)'}
-        </p>
 
         {loadError && (
           <div className="form-error" role="alert" style={{ marginBottom: '1rem' }}>
