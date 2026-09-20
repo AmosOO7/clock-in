@@ -1,15 +1,33 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
-import { useAuth } from '../context/AuthContext';
-import { db } from '../firebase/config';
-import type { EditRecord, TimeEntry, UserProfile } from '../types';
-import { formatDateKey, formatOutLabel, formatTime, monthBounds, tsToMs } from '../utils/dates';
-import { formatHours } from '../utils/time';
-import Topbar from '../components/Topbar';
-import MonthNavigator from '../components/MonthNavigator';
-import LoadingScreen from '../components/LoadingScreen';
-import { editRecordFromDoc, entryFromDoc, historyForEntry, ownerEntriesForMonth } from '../services/entries';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
+import { useAuth } from "../context/AuthContext";
+import { db } from "../firebase/config";
+import type { EditRecord, TimeEntry, UserProfile } from "../types";
+import {
+  formatDateKey,
+  formatOutLabel,
+  formatTime,
+  monthBounds,
+  tsToMs,
+} from "../utils/dates";
+import { formatHours } from "../utils/time";
+import Topbar from "../components/Topbar";
+import MonthNavigator from "../components/MonthNavigator";
+import LoadingScreen from "../components/LoadingScreen";
+import {
+  editRecordFromDoc,
+  entryFromDoc,
+  historyForEntry,
+  ownerEntriesForMonth,
+} from "../services/entries";
 
 export default function OwnerWorkerDetail() {
   const { workerId } = useParams<{ workerId: string }>();
@@ -25,12 +43,13 @@ export default function OwnerWorkerDetail() {
   useEffect(() => {
     if (!workerId) return;
     const unsub = onSnapshot(
-      doc(db, 'users', workerId),
+      doc(db, "users", workerId),
       (snap) => {
-        if (snap.exists()) setWorker({ uid: snap.id, ...snap.data() } as UserProfile);
+        if (snap.exists())
+          setWorker({ uid: snap.id, ...snap.data() } as UserProfile);
       },
       (err) => {
-        console.error('Worker profile query failed:', err);
+        console.error("Worker profile query failed:", err);
       },
     );
     return unsub;
@@ -45,10 +64,14 @@ export default function OwnerWorkerDetail() {
     const unsub = onSnapshot(
       historyForEntry(expandedId),
       (snap) => {
-        setHistory(snap.docs.map((d) => editRecordFromDoc(d.id, d.data() as Record<string, unknown>)));
+        setHistory(
+          snap.docs.map((d) =>
+            editRecordFromDoc(d.id, d.data() as Record<string, unknown>),
+          ),
+        );
       },
       (err) => {
-        console.error('Edit history query failed:', err);
+        console.error("Edit history query failed:", err);
       },
     );
     return unsub;
@@ -59,36 +82,42 @@ export default function OwnerWorkerDetail() {
   // Live entry list for this worker + month (reads are gated by rules to the owning owner)
   const { start, end } = monthBounds(month);
   useEffect(() => {
-      if (!workerId) return;
+    if (!workerId) return;
 
-      // Owners must query by ownerId to satisfy Firestore query validation.
-      // Use the ownerEntriesForMonth helper and filter client-side to this worker.
-      let q;
-      if (profile?.role === 'owner') {
-        q = ownerEntriesForMonth(profile.uid, start, end);
-      } else {
-        q = query(
-          collection(db, 'timeEntries'),
-          where('uid', '==', workerId),
-          where('date', '>=', start),
-          where('date', '<=', end),
-          orderBy('date', 'desc'),
-        );
-      }
-
-      const unsub = onSnapshot(
-        q,
-        (snap) => {
-          setMonthLoaded(true);
-          const all = snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>));
-          setEntries(all.filter((e) => e.uid === workerId).sort((a, b) => (a.date < b.date ? 1 : -1)));
-        },
-        (err) => {
-          console.error('Month entries query failed:', err);
-          setMonthLoaded(true);
-        },
+    // Owners must query by ownerId to satisfy Firestore query validation.
+    // Use the ownerEntriesForMonth helper and filter client-side to this worker.
+    let q;
+    if (profile?.role === "owner") {
+      q = ownerEntriesForMonth(profile.uid, start, end);
+    } else {
+      q = query(
+        collection(db, "timeEntries"),
+        where("uid", "==", workerId),
+        where("date", ">=", start),
+        where("date", "<=", end),
+        orderBy("date", "desc"),
       );
-      return unsub;
+    }
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setMonthLoaded(true);
+        const all = snap.docs.map((d) =>
+          entryFromDoc(d.id, d.data() as Record<string, unknown>),
+        );
+        setEntries(
+          all
+            .filter((e) => e.uid === workerId)
+            .sort((a, b) => (a.date < b.date ? 1 : -1)),
+        );
+      },
+      (err) => {
+        console.error("Month entries query failed:", err);
+        setMonthLoaded(true);
+      },
+    );
+    return unsub;
   }, [workerId, start, end]);
 
   // Switching months clears the previous month's data immediately so stale
@@ -101,7 +130,7 @@ export default function OwnerWorkerDetail() {
   }
 
   const totalHours = entries
-    .filter((e) => e.status === 'closed')
+    .filter((e) => e.status === "closed")
     .reduce((sum, e) => sum + e.hours, 0);
   const daysWorked = new Set(entries.map((e) => e.date)).size;
   const editedCount = entries.filter((e) => e.editCount > 0).length;
@@ -110,13 +139,15 @@ export default function OwnerWorkerDetail() {
 
   return (
     <div className="app">
-      <Topbar title={worker ? worker.displayName : 'Worker'} />
+      <Topbar title={worker ? worker.displayName : "Worker"} />
       <main className="page">
-        <Link to="/owner" className="back-link">← Back to workers</Link>
+        <Link to="/owner" className="back-link">
+          ← Back to workers
+        </Link>
 
         <div className="page-head">
           <div>
-            <h1>{worker?.displayName ?? 'Worker'}</h1>
+            <h1>{worker?.displayName ?? "Worker"}</h1>
             <p className="muted">{worker?.email}</p>
           </div>
         </div>
@@ -140,13 +171,19 @@ export default function OwnerWorkerDetail() {
 
         {!monthLoaded ? (
           <div className="empty-state card">
-            <p className="empty-icon" aria-hidden="true">📅</p>
+            <p className="empty-icon" aria-hidden="true">
+              📅
+            </p>
             <p className="muted">Loading shifts for {monthLabelLong(month)}…</p>
           </div>
         ) : entries.length === 0 ? (
           <div className="empty-state card">
-            <p className="empty-icon" aria-hidden="true">📅</p>
-            <p className="muted">No shifts recorded in {monthLabelLong(month)}.</p>
+            <p className="empty-icon" aria-hidden="true">
+              📅
+            </p>
+            <p className="muted">
+              No shifts recorded in {monthLabelLong(month)}.
+            </p>
           </div>
         ) : (
           <ul className="entry-list">
@@ -155,14 +192,24 @@ export default function OwnerWorkerDetail() {
                 <button
                   type="button"
                   className="entry-main"
-                  onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
+                  onClick={() =>
+                    setExpandedId(expandedId === entry.id ? null : entry.id)
+                  }
                 >
                   <div className="entry-date">
-                    <span className="entry-day">{formatDateKey(entry.date)}</span>
-                    {entry.status === 'open' && <span className="badge live">In progress</span>}
+                    <span className="entry-day">
+                      {formatDateKey(entry.date)}
+                    </span>
+                    {entry.status === "open" && (
+                      <span className="badge live">In progress</span>
+                    )}
                     {entry.edited && (
-                      <span className="badge warn" title={`Edited ${entry.editCount} time(s)`}>
-                        ✎ edited{entry.editCount > 1 ? ` ×${entry.editCount}` : ''}
+                      <span
+                        className="badge warn"
+                        title={`Edited ${entry.editCount} time(s)`}
+                      >
+                        ✎ edited
+                        {entry.editCount > 1 ? ` ×${entry.editCount}` : ""}
                       </span>
                     )}
                   </div>
@@ -171,14 +218,23 @@ export default function OwnerWorkerDetail() {
                       <>
                         <span>{formatTime(entry.clockIn)}</span>
                         <span className="sep">→</span>
-                        <span>{formatOutLabel(entry.clockIn, entry.clockOut)}</span>
+                        <span>
+                          {formatOutLabel(entry.clockIn, entry.clockOut)}
+                        </span>
                       </>
                     ) : (
                       <span>Clocked in at {formatTime(entry.clockIn)}</span>
                     )}
                   </div>
-                  <span className="entry-hours">{formatHours(entry.hours)}</span>
-                  <span className={`chevron ${expandedId === entry.id ? 'open' : ''}`} aria-hidden="true">▾</span>
+                  <span className="entry-hours">
+                    {formatHours(entry.hours)}
+                  </span>
+                  <span
+                    className={`chevron ${expandedId === entry.id ? "open" : ""}`}
+                    aria-hidden="true"
+                  >
+                    ▾
+                  </span>
                 </button>
 
                 {expandedId === entry.id && (
@@ -194,17 +250,24 @@ export default function OwnerWorkerDetail() {
                             <li key={h.id} className="history-item">
                               <div className="history-head">
                                 <strong>
-                                  Edited {editedMs ? new Date(editedMs).toLocaleString() : ''}
+                                  Edited{" "}
+                                  {editedMs
+                                    ? new Date(editedMs).toLocaleString()
+                                    : ""}
                                 </strong>
                               </div>
                               <div className="history-body">
                                 <span>Before:</span>
                                 <code>
-                                  {h.previous.date} · {formatTime(h.previous.clockIn)} →{' '}
+                                  {h.previous.date} ·{" "}
+                                  {formatTime(h.previous.clockIn)} →{" "}
                                   {h.previous.clockOut
-                                    ? formatOutLabel(h.previous.clockIn, h.previous.clockOut)
-                                    : '-'} ·{' '}
-                                  {formatHours(h.previous.hours)}
+                                    ? formatOutLabel(
+                                        h.previous.clockIn,
+                                        h.previous.clockOut,
+                                      )
+                                    : "-"}{" "}
+                                  · {formatHours(h.previous.hours)}
                                 </code>
                               </div>
                             </li>
@@ -224,5 +287,5 @@ export default function OwnerWorkerDetail() {
 }
 
 function monthLabelLong(d: Date): string {
-  return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
