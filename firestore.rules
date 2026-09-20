@@ -41,11 +41,13 @@ service cloud.firestore {
     match /timeEntries/{entryId} {
 
       function visibleToMe() {
+        // Keep visibility checks simple and query-friendly: allow reads when
+        // the requesting user is the worker (`uid`) or the recorded
+        // `ownerId` matches the requesting owner. Avoid cross-doc `get()`s
+        // here so collection queries don't fail due to nested lookups.
         let d = resource.data;
-        let workerProfile = get(/databases/$(database)/documents/users/$(d.uid));
         return d.uid == request.auth.uid ||
-          (d.ownerId == request.auth.uid && isOwner(request.auth.uid)) ||
-          (workerProfile.exists() && workerProfile.data.ownerId == request.auth.uid && isOwner(request.auth.uid));
+          (d.ownerId == request.auth.uid && isOwner(request.auth.uid));
       }
 
       allow read: if signedIn() && visibleToMe();
@@ -64,7 +66,17 @@ service cloud.firestore {
 
       // ---------- Edit history (immutable audit trail) ----------
       match /history/{editId} {
-        allow read: if signedIn() && visibleToMe();
+        // Authorize reads based on the immutable history doc fields created by
+        // the worker when recording an edit. This avoids nesting gets and
+        // intermittent permission failures when the parent entry or profile
+        // lookups behave differently for watched queries.
+        // Queryable read rule: allow worker or owner recorded on the history
+        // document to read. Avoid using `get()` here so collection queries are
+        // allowed by the security rules engine.
+        allow read: if signedIn() && (
+          resource.data.workerId == request.auth.uid ||
+          resource.data.ownerId == request.auth.uid
+        );
         // A worker records edit history on their own entry
         allow create: if signedIn() &&
           get(/databases/$(database)/documents/timeEntries/$(entryId)).data.uid == request.auth.uid;

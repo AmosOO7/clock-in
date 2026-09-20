@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import {
   collection,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -38,6 +39,7 @@ export default function OwnerWorkerDetail() {
   const [month, setMonth] = useState(() => new Date());
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [history, setHistory] = useState<EditRecord[]>([]);
+  const { profile } = useAuth();
 
   // Worker profile
   useEffect(() => {
@@ -61,6 +63,31 @@ export default function OwnerWorkerDetail() {
       setHistory([]);
       return;
     }
+    // Owners: do a one-time read to avoid intermittent onSnapshot permission
+    // evaluation failures that can hide history after a refresh.
+    if (profile?.role === "owner") {
+      (async () => {
+        try {
+          const ownerQ = query(
+            collection(db, "timeEntries", expandedId, "history"),
+            where("ownerId", "==", profile.uid),
+            orderBy("editedAt", "desc"),
+          );
+          const snap = await getDocs(ownerQ);
+
+          setHistory(
+            snap.docs.map((d) =>
+              editRecordFromDoc(d.id, d.data() as Record<string, unknown>),
+            ),
+          );
+        } catch (err) {
+          console.error("Edit history getDocs failed for owner:", err);
+          setHistory([]);
+        }
+      })();
+      return;
+    }
+
     const unsub = onSnapshot(
       historyForEntry(expandedId),
       (snap) => {
@@ -72,12 +99,24 @@ export default function OwnerWorkerDetail() {
       },
       (err) => {
         console.error("Edit history query failed:", err);
+        // Fallback: try a one-time getDocs() read
+        (async () => {
+          try {
+            const snap = await getDocs(historyForEntry(expandedId));
+
+            setHistory(
+              snap.docs.map((d) =>
+                editRecordFromDoc(d.id, d.data() as Record<string, unknown>),
+              ),
+            );
+          } catch (err2) {
+            console.error("Edit history fallback also failed:", err2);
+          }
+        })();
       },
     );
     return unsub;
-  }, [expandedId]);
-
-  const { profile } = useAuth();
+  }, [expandedId, profile]);
 
   // Live entry list for this worker + month (reads are gated by rules to the owning owner)
   const { start, end } = monthBounds(month);
