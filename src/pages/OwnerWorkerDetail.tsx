@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+import { useAuth } from '../context/AuthContext';
 import { db } from '../firebase/config';
 import type { EditRecord, TimeEntry, UserProfile } from '../types';
 import { formatDateKey, formatOutLabel, formatTime, monthBounds, tsToMs } from '../utils/dates';
@@ -8,7 +9,7 @@ import { formatHours } from '../utils/time';
 import Topbar from '../components/Topbar';
 import MonthNavigator from '../components/MonthNavigator';
 import LoadingScreen from '../components/LoadingScreen';
-import { editRecordFromDoc, entryFromDoc, historyForEntry } from '../services/entries';
+import { editRecordFromDoc, entryFromDoc, historyForEntry, ownerEntriesForMonth } from '../services/entries';
 
 export default function OwnerWorkerDetail() {
   const { workerId } = useParams<{ workerId: string }>();
@@ -53,29 +54,41 @@ export default function OwnerWorkerDetail() {
     return unsub;
   }, [expandedId]);
 
+  const { profile } = useAuth();
+
   // Live entry list for this worker + month (reads are gated by rules to the owning owner)
   const { start, end } = monthBounds(month);
   useEffect(() => {
-    if (!workerId) return;
-    const q = query(
-      collection(db, 'timeEntries'),
-      where('uid', '==', workerId),
-      where('date', '>=', start),
-      where('date', '<=', end),
-      orderBy('date', 'desc'),
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setMonthLoaded(true);
-        setEntries(snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>)));
-      },
-      (err) => {
-        console.error('Month entries query failed:', err);
-        setMonthLoaded(true);
-      },
-    );
-    return unsub;
+      if (!workerId) return;
+
+      // Owners must query by ownerId to satisfy Firestore query validation.
+      // Use the ownerEntriesForMonth helper and filter client-side to this worker.
+      let q;
+      if (profile?.role === 'owner') {
+        q = ownerEntriesForMonth(profile.uid, start, end);
+      } else {
+        q = query(
+          collection(db, 'timeEntries'),
+          where('uid', '==', workerId),
+          where('date', '>=', start),
+          where('date', '<=', end),
+          orderBy('date', 'desc'),
+        );
+      }
+
+      const unsub = onSnapshot(
+        q,
+        (snap) => {
+          setMonthLoaded(true);
+          const all = snap.docs.map((d) => entryFromDoc(d.id, d.data() as Record<string, unknown>));
+          setEntries(all.filter((e) => e.uid === workerId).sort((a, b) => (a.date < b.date ? 1 : -1)));
+        },
+        (err) => {
+          console.error('Month entries query failed:', err);
+          setMonthLoaded(true);
+        },
+      );
+      return unsub;
   }, [workerId, start, end]);
 
   // Switching months clears the previous month's data immediately so stale

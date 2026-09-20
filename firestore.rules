@@ -42,8 +42,10 @@ service cloud.firestore {
 
       function visibleToMe() {
         let d = resource.data;
+        let workerProfile = get(/databases/$(database)/documents/users/$(d.uid));
         return d.uid == request.auth.uid ||
-          (d.ownerId == request.auth.uid && isOwner(request.auth.uid));
+          (d.ownerId == request.auth.uid && isOwner(request.auth.uid)) ||
+          (workerProfile.exists() && workerProfile.data.ownerId == request.auth.uid && isOwner(request.auth.uid));
       }
 
       allow read: if signedIn() && visibleToMe();
