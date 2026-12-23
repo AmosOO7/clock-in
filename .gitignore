@@ -3,9 +3,17 @@ dist
 dist-ssr
 *.local
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 .DS_Store
 firebase-debug.log
 *.log
-clock-in-b2243-firebase-adminsdk-fbsvc-ed34077c48.json
+
+# Firebase Admin SDK credentials and private keys
+*-firebase-adminsdk-*.json
+*service-account*.json
+*serviceAccount*.json
+*.pem
+*.key
+*.p12
+*.pfx
